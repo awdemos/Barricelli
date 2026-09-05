@@ -1,9 +1,7 @@
 """Matplotlib-based renderer for Barricelli simulation history."""
 
-from typing import Tuple
-
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.figure import Figure
 
 
@@ -27,7 +25,7 @@ class Renderer:
         gene_range: int,
         gene_min: int,
         gene_max: int,
-        figsize: Tuple[float, float] = (20.48, 20.48),
+        figsize: tuple[float, float] = (20.48, 20.48),
     ):
         self.gene_range = gene_range
         self.gene_min = gene_min
@@ -46,10 +44,13 @@ class Renderer:
         # Get the matplotlib colormap function
         cm_func = getattr(plt.cm, cmap_name)
 
-        # The original notebook uses a slice from the middle of the colormap:
-        # plt.cm.<name>(np.linspace(0, 1, gene_max * 2))[(gene_max // 2):3*(gene_max // 2), :]
+        # The original notebook uses a slice from the middle of the colormap.
+        # For gene_max=8 this reproduces the exact original slice;
+        # for any odd gene_range the slice is extended to have length gene_max
+        # so both the negative and positive halves of the cmap can be filled.
         full_range = cm_func(np.linspace(0, 1, self.gene_max * 2))
-        middle_slice = full_range[(self.gene_max // 2) : 3 * (self.gene_max // 2), :]
+        start = self.gene_max // 2
+        middle_slice = full_range[start : start + self.gene_max]
 
         cmap[: self.gene_max, :] = middle_slice
         cmap[(self.gene_max + 1) :, :] = middle_slice
@@ -62,9 +63,9 @@ class Renderer:
         # history_image shape: (time_steps, world_size, 4)
         history_image = np.zeros(history.shape + (4,))
 
-        # Map each gene value to its color
-        # The original notebook enumerates range(gene_min, gene_max)
-        for i, j in enumerate(range(self.gene_min, self.gene_max)):
+        # Map each gene value to its color. Values range from gene_min to
+        # gene_max inclusive; the center index (value 0) is left transparent.
+        for i, j in enumerate(range(self.gene_min, self.gene_max + 1)):
             history_image[history == j, :] = cmap[i, :]
 
         return history_image
